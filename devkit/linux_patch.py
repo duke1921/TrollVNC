@@ -1,5 +1,6 @@
-import pathlib
+import pathlib, plistlib
 
+# 1. Swift 5.8 compat in TaskProcess+ObjC.swift
 p = pathlib.Path("app/TrollVNC/TrollVNC/TaskProcess+ObjC.swift")
 t = p.read_text(encoding="utf-8")
 
@@ -56,26 +57,65 @@ assert old1 in t, "old1 not found"
 assert old2 in t, "old2 not found"
 p.write_text(t.replace(old1, new1, 1).replace(old2, new2, 1), encoding="utf-8")
 
-info = pathlib.Path("app/TrollVNC/Resources")
-info.mkdir(parents=True, exist_ok=True)
-plist = pathlib.Path("app/TrollVNC/TrollVNC/Info.plist").read_text(encoding="utf-8")
-for k, v in {
-    "$(PRODUCT_BUNDLE_IDENTIFIER)": "com.82flex.trollvnc",
-    "$(EXECUTABLE_NAME)": "TrollVNC",
-    "$(PRODUCT_NAME)": "TrollVNC",
-    "$(DEVELOPMENT_LANGUAGE)": "en",
-    "$(MARKETING_VERSION)": "3.2",
-    "$(CURRENT_PROJECT_VERSION)": "272",
-}.items():
-    plist = plist.replace(k, v)
-(info / "Info.plist").write_text(plist, encoding="utf-8")
+# 2. Wire SceneDelegate programmatically (no ibtool/Main.storyboardc on Linux)
+sd_path = pathlib.Path("app/TrollVNC/TrollVNC/SceneDelegate.m")
+sd = sd_path.read_text(encoding="utf-8")
+sd = sd.replace(
+    '#import "SceneDelegate.h"',
+    '#import "SceneDelegate.h"\n#import "TVNCRootListController.h"\n#import "TVNCViewController.h"',
+    1,
+)
+anchor = "    // `application:configurationForConnectingSceneSession` instead)."
+inject = anchor + """
+    if (![scene isKindOfClass:[UIWindowScene class]]) return;
+    UIWindowScene *ws = (UIWindowScene *)scene;
+    UIWindow *win = [[UIWindow alloc] initWithWindowScene:ws];
+    TVNCRootListController *root = [[TVNCRootListController alloc] init];
+    TVNCViewController *nav = [[TVNCViewController alloc] initWithRootViewController:root];
+    win.rootViewController = nav;
+    self.window = win;
+    [win makeKeyAndVisible];"""
+assert anchor in sd, "SceneDelegate anchor not found"
+sd_path.write_text(sd.replace(anchor, inject, 1), encoding="utf-8")
 
+# 3. Complete Info.plist (Xcode GENERATE_INFOPLIST_FILE keys)
+info_dir = pathlib.Path("app/TrollVNC/Resources")
+info_dir.mkdir(parents=True, exist_ok=True)
+with open("app/TrollVNC/TrollVNC/Info.plist", "rb") as f:
+    pl = plistlib.load(f)
+pl.update({
+    "CFBundleDevelopmentRegion": "en",
+    "CFBundleDisplayName": "TrollVNC",
+    "CFBundleExecutable": "TrollVNC",
+    "CFBundleIdentifier": "com.82flex.trollvnc",
+    "CFBundleInfoDictionaryVersion": "6.0",
+    "CFBundleName": "TrollVNC",
+    "CFBundlePackageType": "APPL",
+    "CFBundleShortVersionString": "3.2-272",
+    "CFBundleVersion": "272",
+    "LSRequiresIPhoneOS": True,
+    "MinimumOSVersion": "15.0",
+    "UIDeviceFamily": [1, 2],
+    "UIRequiredDeviceCapabilities": ["arm64"],
+    "UISupportedInterfaceOrientations": [
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight",
+    ],
+})
+# Remove storyboard reference since Main.storyboardc is not compiled on Linux
+for cfg in pl.get("UIApplicationSceneManifest", {}).get("UISceneConfigurations", {}).get("UIWindowSceneSessionRoleApplication", []):
+    cfg.pop("UISceneStoryboardFile", None)
+with open(info_dir / "Info.plist", "wb") as f:
+    plistlib.dump(pl, f)
+
+# 4. Pure Theos application.mk Makefile
 makefile = """ARCHS := arm64
 TARGET := iphone:clang:16.5:15.0
+GO_EASY_ON_ME := 1
 include $(THEOS)/makefiles/common.mk
 APPLICATION_NAME = TrollVNC
 TrollVNC_FILES = $(wildcard TrollVNC/*.m) TrollVNC/TaskProcess+ObjC.swift
-GO_EASY_ON_ME := 1
 TrollVNC_CFLAGS = -fobjc-arc -Wno-unused-variable -Wno-unused-but-set-variable -Wno-deprecated-declarations -DTHEBOOTSTRAP=1 -DTHEOS_PACKAGE_SCHEME=\\"bootstrap\\" -DPACKAGE_VERSION=\\"$(PACKAGE_VERSION)\\" -I../../include-spi -ITrollVNC
 TrollVNC_SWIFTFLAGS = -DTHEBOOTSTRAP -I../../include-spi
 TrollVNC_FRAMEWORKS = UIKit Foundation CoreGraphics CoreServices NetworkExtension Security QuartzCore SystemConfiguration
@@ -85,4 +125,4 @@ TrollVNC_INSTALL_PATH = /Applications
 include $(THEOS_MAKE_PATH)/application.mk
 """
 pathlib.Path("app/TrollVNC/Makefile").write_text(makefile, encoding="utf-8")
-print("OK linux_patch.py applied")
+print("OK linux_patch.py applied cleanly")
