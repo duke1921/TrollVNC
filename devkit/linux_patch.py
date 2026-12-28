@@ -75,7 +75,8 @@ TARGET := iphone:clang:16.5:15.0
 include $(THEOS)/makefiles/common.mk
 APPLICATION_NAME = TrollVNC
 TrollVNC_FILES = $(wildcard TrollVNC/*.m) TrollVNC/TaskProcess+ObjC.swift
-TrollVNC_CFLAGS = -fobjc-arc -DTHEBOOTSTRAP=1 -DTHEOS_PACKAGE_SCHEME=\\"bootstrap\\" -DPACKAGE_VERSION=\\"$(PACKAGE_VERSION)\\" -I../../include-spi -ITrollVNC
+GO_EASY_ON_ME := 1
+TrollVNC_CFLAGS = -fobjc-arc -Wno-unused-variable -Wno-unused-but-set-variable -Wno-deprecated-declarations -DTHEBOOTSTRAP=1 -DTHEOS_PACKAGE_SCHEME=\\"bootstrap\\" -DPACKAGE_VERSION=\\"$(PACKAGE_VERSION)\\" -I../../include-spi -ITrollVNC
 TrollVNC_SWIFTFLAGS = -DTHEBOOTSTRAP -I../../include-spi
 TrollVNC_FRAMEWORKS = UIKit Foundation CoreGraphics CoreServices NetworkExtension Security QuartzCore SystemConfiguration
 TrollVNC_LDFLAGS = TrollVNC/Preferences.tbd TrollVNC/SpringBoardServices.tbd
