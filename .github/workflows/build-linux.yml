@@ -71,91 +71,10 @@ jobs:
           cd "$THEOS"
           ./bin/install-sdk iPhoneOS16.5
 
-      - name: Apply Swift 5.8 compat and Theos application.mk for Linux build
+      - name: Apply Linux patch
         run: |
-          python3 - <<'PY'
-          import pathlib
-          p = pathlib.Path("app/TrollVNC/TrollVNC/TaskProcess+ObjC.swift")
-          t = p.read_text(encoding="utf-8")
-          old1 = '''    let cocoaError: CocoaError.Code = if reading {
-        switch posixErrno {
-        case EFBIG: .fileReadTooLarge
-        case ENOENT: .fileReadNoSuchFile
-        case EPERM, EACCES: .fileReadNoPermission
-        case ENAMETOOLONG: .fileReadUnknown
-        default: .fileReadUnknown
-        }
-    } else {
-        switch posixErrno {
-        case ENOENT: .fileNoSuchFile
-        case EPERM, EACCES: .fileWriteNoPermission
-        case ENAMETOOLONG: .fileWriteInvalidFileName
-        case EDQUOT, ENOSPC: .fileWriteOutOfSpace
-        case EROFS: .fileWriteVolumeReadOnly
-        case EEXIST: .fileWriteFileExists
-        default: .fileWriteUnknown
-        }
-    }'''
-          new1 = '''    let cocoaError: CocoaError.Code
-    if reading {
-        switch posixErrno {
-        case EFBIG: cocoaError = .fileReadTooLarge
-        case ENOENT: cocoaError = .fileReadNoSuchFile
-        case EPERM, EACCES: cocoaError = .fileReadNoPermission
-        case ENAMETOOLONG: cocoaError = .fileReadUnknown
-        default: cocoaError = .fileReadUnknown
-        }
-    } else {
-        switch posixErrno {
-        case ENOENT: cocoaError = .fileNoSuchFile
-        case EPERM, EACCES: cocoaError = .fileWriteNoPermission
-        case ENAMETOOLONG: cocoaError = .fileWriteInvalidFileName
-        case EDQUOT, ENOSPC: cocoaError = .fileWriteOutOfSpace
-        case EROFS: cocoaError = .fileWriteVolumeReadOnly
-        case EEXIST: cocoaError = .fileWriteFileExists
-        default: cocoaError = .fileWriteUnknown
-        }
-    }'''
-          old2 = '''        let env: [String: String] = if let e = environment {
-            e
-        } else {
-            ProcessInfo.processInfo.environment
-        }'''
-          new2 = '''        let env: [String: String] = environment ?? ProcessInfo.processInfo.environment'''
-          assert old1 in t, "old1 not found"
-          assert old2 in t, "old2 not found"
-          p.write_text(t.replace(old1, new1, 1).replace(old2, new2, 1), encoding="utf-8")
-
-          info = pathlib.Path("app/TrollVNC/Resources")
-          info.mkdir(parents=True, exist_ok=True)
-          PY
-          cp -r app/TrollVNC/TrollVNC/Info.plist app/TrollVNC/TrollVNC/en.lproj app/TrollVNC/TrollVNC/zh-Hans.lproj app/TrollVNC/Resources/
-          python3 - <<'PY'
-          import pathlib
-          p = pathlib.Path("app/TrollVNC/Resources/Info.plist")
-          t = p.read_text(encoding="utf-8")
-          t = t.replace("$(PRODUCT_BUNDLE_IDENTIFIER)", "com.82flex.trollvnc")
-          t = t.replace("$(EXECUTABLE_NAME)", "TrollVNC")
-          t = t.replace("$(PRODUCT_NAME)", "TrollVNC")
-          t = t.replace("$(DEVELOPMENT_LANGUAGE)", "en")
-          t = t.replace("$(MARKETING_VERSION)", "3.2")
-          t = t.replace("$(CURRENT_PROJECT_VERSION)", "272")
-          p.write_text(t, encoding="utf-8")
-          PY
-          cat > app/TrollVNC/Makefile <<'MK'
-          ARCHS := arm64
-          TARGET := iphone:clang:16.5:15.0
-          include $(THEOS)/makefiles/common.mk
-          APPLICATION_NAME = TrollVNC
-          TrollVNC_FILES = $(wildcard TrollVNC/*.m) TrollVNC/TaskProcess+ObjC.swift
-          TrollVNC_CFLAGS = -fobjc-arc -DTHEBOOTSTRAP=1 -DTHEOS_PACKAGE_SCHEME=\"bootstrap\" -DPACKAGE_VERSION=\"$(PACKAGE_VERSION)\" -I../../include-spi -ITrollVNC
-          TrollVNC_SWIFTFLAGS = -DTHEBOOTSTRAP -I../../include-spi
-          TrollVNC_FRAMEWORKS = UIKit Foundation CoreGraphics CoreServices NetworkExtension Security QuartzCore SystemConfiguration
-          TrollVNC_LDFLAGS = TrollVNC/Preferences.tbd TrollVNC/SpringBoardServices.tbd
-          TrollVNC_CODESIGN_FLAGS = -STrollVNC/TrollVNC.entitlements
-          TrollVNC_INSTALL_PATH = /Applications
-          include $(THEOS_MAKE_PATH)/application.mk
-          MK
+          python3 devkit/linux_patch.py
+          cp -r app/TrollVNC/TrollVNC/en.lproj app/TrollVNC/TrollVNC/zh-Hans.lproj app/TrollVNC/Resources/
 
       - name: Build TrollVNC bootstrap .tipa
         run: |
