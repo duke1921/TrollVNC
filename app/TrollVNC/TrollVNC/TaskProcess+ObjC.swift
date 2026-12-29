@@ -80,7 +80,7 @@ private extension NSObject {
     }
 }
 
-private func _NSErrorWithErrno(_ posixErrno: Int32, reading: Bool, path: String? = nil, url: URL? = nil, extraUserInfo: [String: Any]? = nil) -> NSError {
+private func _NSErrorWithErrno(_ posixErrno: Int32, reading: Bool, path: String? = nil, url: NSURL? = nil, extraUserInfo: [String: Any]? = nil) -> NSError {
     let cocoaError: CocoaError.Code = if reading {
         switch posixErrno {
         case EFBIG: .fileReadTooLarge
@@ -285,8 +285,8 @@ open class TaskProcess: NSObject {
     @objc override public init() {}
 
     // These properties can only be set before a launch.
-    private var _executable: URL?
-    @objc open var executableURL: URL? {
+    private var _executable: NSURL?
+    @objc open var executableURL: NSURL? {
         get { _executable }
         set {
             guard let url = newValue, url.isFileURL else {
@@ -297,8 +297,8 @@ open class TaskProcess: NSObject {
     }
 
     private var _currentDirectoryPath = FileManager.default.currentDirectoryPath
-    @objc open var currentDirectoryURL: URL? {
-        get { _currentDirectoryPath == "" ? nil : URL(fileURLWithPath: _currentDirectoryPath, isDirectory: true) }
+    @objc open var currentDirectoryURL: NSURL? {
+        get { _currentDirectoryPath == "" ? nil : NSURL(fileURLWithPath: _currentDirectoryPath, isDirectory: true) }
         set {
             // Setting currentDirectoryURL to nil resets to the current directory
             if let url = newValue {
@@ -335,7 +335,7 @@ open class TaskProcess: NSObject {
     @available(*, deprecated, renamed: "executableURL")
     @objc open var launchPath: String? {
         get { executableURL?.path }
-        set { executableURL = (newValue != nil) ? URL(fileURLWithPath: newValue!) : nil }
+        set { executableURL = (newValue != nil) ? NSURL(fileURLWithPath: newValue!) : nil }
     }
 
     @available(*, deprecated, renamed: "currentDirectoryURL")
@@ -576,7 +576,12 @@ open class TaskProcess: NSObject {
 
         var _devNull: FileHandle?
         func devNullFd() throws -> Int32 {
-            _devNull = try _devNull ?? FileHandle(forUpdating: URL(fileURLWithPath: "/dev/null", isDirectory: false))
+            if _devNull == nil {
+                guard let handle = FileHandle(forUpdatingAtPath: "/dev/null") else {
+                    throw _NSErrorWithErrno(errno, reading: false, path: "/dev/null")
+                }
+                _devNull = handle
+            }
             return _devNull!.fileDescriptor
         }
 
@@ -793,7 +798,7 @@ open class TaskProcess: NSObject {
     @objc open var qualityOfService: QualityOfService = .default // read-only after the process is launched
 
     @objc(launchedTaskWithExecutableURL:arguments:error:terminationHandler:)
-    open class func run(_ url: URL, arguments: [String], terminationHandler: ((TaskProcess) -> Void)? = nil) throws -> TaskProcess {
+    open class func run(_ url: NSURL, arguments: [String], terminationHandler: ((TaskProcess) -> Void)? = nil) throws -> TaskProcess {
         let process = TaskProcess()
         process.executableURL = url
         process.arguments = arguments

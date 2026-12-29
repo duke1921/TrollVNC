@@ -62,6 +62,7 @@ t = t.replace("switch CocoaError.Code(rawValue: nserror.code)", "switch nserror.
 t = t.replace("case .fileReadNoSuchFile:", "case NSFileReadNoSuchFileError:")
 t = t.replace("case .fileReadNoPermission:", "case NSFileReadNoPermissionError:")
 assert "CocoaError.Code" not in t and "CocoaError.file" not in t, "iOS 15-incompatible CocoaError API reference remains"
+assert ": URL" not in t and "= URL(" not in t, "iOS 15-incompatible Swift URL value-type reference remains"
 p.write_text(t, encoding="utf-8")
 
 # 2. Wire SceneDelegate programmatically (no ibtool/Main.storyboardc on Linux)
