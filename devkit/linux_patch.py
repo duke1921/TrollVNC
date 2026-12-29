@@ -24,24 +24,24 @@ old1 = """    let cocoaError: CocoaError.Code = if reading {
         }
     }"""
 
-new1 = """    let cocoaError: CocoaError.Code
+new1 = """    let cocoaError: Int
     if reading {
         switch posixErrno {
-        case EFBIG: cocoaError = .fileReadTooLarge
-        case ENOENT: cocoaError = .fileReadNoSuchFile
-        case EPERM, EACCES: cocoaError = .fileReadNoPermission
-        case ENAMETOOLONG: cocoaError = .fileReadUnknown
-        default: cocoaError = .fileReadUnknown
+        case EFBIG: cocoaError = NSFileReadTooLargeError
+        case ENOENT: cocoaError = NSFileReadNoSuchFileError
+        case EPERM, EACCES: cocoaError = NSFileReadNoPermissionError
+        case ENAMETOOLONG: cocoaError = NSFileReadUnknownError
+        default: cocoaError = NSFileReadUnknownError
         }
     } else {
         switch posixErrno {
-        case ENOENT: cocoaError = .fileNoSuchFile
-        case EPERM, EACCES: cocoaError = .fileWriteNoPermission
-        case ENAMETOOLONG: cocoaError = .fileWriteInvalidFileName
-        case EDQUOT, ENOSPC: cocoaError = .fileWriteOutOfSpace
-        case EROFS: cocoaError = .fileWriteVolumeReadOnly
-        case EEXIST: cocoaError = .fileWriteFileExists
-        default: cocoaError = .fileWriteUnknown
+        case ENOENT: cocoaError = NSFileNoSuchFileError
+        case EPERM, EACCES: cocoaError = NSFileWriteNoPermissionError
+        case ENAMETOOLONG: cocoaError = NSFileWriteInvalidFileNameError
+        case EDQUOT, ENOSPC: cocoaError = NSFileWriteOutOfSpaceError
+        case EROFS: cocoaError = NSFileWriteVolumeReadOnlyError
+        case EEXIST: cocoaError = NSFileWriteFileExistsError
+        default: cocoaError = NSFileWriteUnknownError
         }
     }"""
 
@@ -55,7 +55,14 @@ new2 = "        let env: [String: String] = environment ?? ProcessInfo.processIn
 
 assert old1 in t, "old1 not found"
 assert old2 in t, "old2 not found"
-p.write_text(t.replace(old1, new1, 1).replace(old2, new2, 1), encoding="utf-8")
+t = t.replace(old1, new1, 1).replace(old2, new2, 1)
+t = t.replace("code: cocoaError.rawValue", "code: cocoaError")
+t = t.replace("CocoaError.fileReadInvalidFileName.rawValue", "NSFileReadInvalidFileNameError")
+t = t.replace("switch CocoaError.Code(rawValue: nserror.code)", "switch nserror.code")
+t = t.replace("case .fileReadNoSuchFile:", "case NSFileReadNoSuchFileError:")
+t = t.replace("case .fileReadNoPermission:", "case NSFileReadNoPermissionError:")
+assert "CocoaError" not in t, "iOS 15-incompatible CocoaError reference remains"
+p.write_text(t, encoding="utf-8")
 
 # 2. Wire SceneDelegate programmatically (no ibtool/Main.storyboardc on Linux)
 sd_path = pathlib.Path("app/TrollVNC/TrollVNC/SceneDelegate.m")
