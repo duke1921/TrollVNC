@@ -282,6 +282,16 @@ open class TaskProcess: NSObject {
     //   { Name = TaskProcess.didTerminateNotification; object = TaskProcess; }
     //
 
+    private static func initialCurrentDirectoryPath() -> String {
+        var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
+        guard getcwd(&buffer, buffer.count) != nil else {
+            // An empty path makes currentDirectoryURL nil, leaving the
+            // child's directory unchanged if the current directory is lost.
+            return ""
+        }
+        return String(cString: buffer)
+    }
+
     @objc override public init() {}
 
     // These properties can only be set before a launch.
@@ -296,7 +306,7 @@ open class TaskProcess: NSObject {
         }
     }
 
-    private var _currentDirectoryPath = FileManager.default.currentDirectoryPath
+    private var _currentDirectoryPath = TaskProcess.initialCurrentDirectoryPath()
     @objc open var currentDirectoryURL: NSURL? {
         get { _currentDirectoryPath == "" ? nil : NSURL(fileURLWithPath: _currentDirectoryPath, isDirectory: true) }
         set {
@@ -305,7 +315,7 @@ open class TaskProcess: NSObject {
                 guard url.isFileURL, let path = url.path else { fatalError("non-file URL argument") }
                 _currentDirectoryPath = path
             } else {
-                _currentDirectoryPath = FileManager.default.currentDirectoryPath
+                _currentDirectoryPath = TaskProcess.initialCurrentDirectoryPath()
             }
         }
     }
@@ -346,24 +356,42 @@ open class TaskProcess: NSObject {
 
     // Standard I/O channels; could be either a FileHandle or a Pipe
 
-    @objc open var standardInput: Any? = FileHandle.standardInput {
-        willSet {
+    // Resolve standard handles lazily at launch, not while constructing TRTask.
+    // The explicit flags preserve the distinction between an untouched property
+    // (inherit the standard handle) and an explicit nil (redirect to /dev/null).
+    private var _standardInput: Any?
+    private var _standardInputExplicitlySet = false
+    @objc open var standardInput: Any? {
+        get { _standardInputExplicitlySet ? _standardInput : FileHandle.standardInput }
+        set {
             precondition(newValue is Pipe || newValue is FileHandle || newValue == nil,
                          "standardInput must be either Pipe or FileHandle")
+            _standardInput = newValue
+            _standardInputExplicitlySet = true
         }
     }
 
-    @objc open var standardOutput: Any? = FileHandle.standardOutput {
-        willSet {
+    private var _standardOutput: Any?
+    private var _standardOutputExplicitlySet = false
+    @objc open var standardOutput: Any? {
+        get { _standardOutputExplicitlySet ? _standardOutput : FileHandle.standardOutput }
+        set {
             precondition(newValue is Pipe || newValue is FileHandle || newValue == nil,
                          "standardOutput must be either Pipe or FileHandle")
+            _standardOutput = newValue
+            _standardOutputExplicitlySet = true
         }
     }
 
-    @objc open var standardError: Any? = FileHandle.standardError {
-        willSet {
+    private var _standardError: Any?
+    private var _standardErrorExplicitlySet = false
+    @objc open var standardError: Any? {
+        get { _standardErrorExplicitlySet ? _standardError : FileHandle.standardError }
+        set {
             precondition(newValue is Pipe || newValue is FileHandle || newValue == nil,
                          "standardError must be either Pipe or FileHandle")
+            _standardError = newValue
+            _standardErrorExplicitlySet = true
         }
     }
 

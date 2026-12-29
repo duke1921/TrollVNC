@@ -63,6 +63,10 @@ t = t.replace("case .fileReadNoSuchFile:", "case NSFileReadNoSuchFileError:")
 t = t.replace("case .fileReadNoPermission:", "case NSFileReadNoPermissionError:")
 assert "CocoaError.Code" not in t and "CocoaError.file" not in t, "iOS 15-incompatible CocoaError API reference remains"
 assert ": URL" not in t and "= URL(" not in t, "iOS 15-incompatible Swift URL value-type reference remains"
+assert "private static func initialCurrentDirectoryPath()" in t, "getcwd initializer repair is missing"
+assert "FileManager.default.currentDirectoryPath" not in t, "eager FileManager current-directory lookup remains"
+assert "_standardInputExplicitlySet" in t and "_standardOutputExplicitlySet" in t and "_standardErrorExplicitlySet" in t, "lazy standard-handle repair is missing"
+assert "var standardInput: Any? = FileHandle.standardInput" not in t and "var standardOutput: Any? = FileHandle.standardOutput" not in t and "var standardError: Any? = FileHandle.standardError" not in t, "eager standard-handle initializer remains"
 p.write_text(t, encoding="utf-8")
 
 # 2. Wire SceneDelegate programmatically (no ibtool/Main.storyboardc on Linux)
