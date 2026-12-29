@@ -110,6 +110,10 @@ trollvncmanager_FRAMEWORKS += Foundation
 ifeq ($(THEOS_DEVICE_SIMULATOR),1)
 trollvncmanager_CODESIGN_FLAGS += -f -s - --entitlements src/trollvncmanager.entitlements
 else
+# iOS 15 keeps Swift Foundation overlay symbols in libswiftFoundation rather
+# than exporting them through Foundation. The minimal manager must load that
+# provider explicitly instead of relying on other images to supply it.
+trollvncmanager_LDFLAGS += -lswiftFoundation
 trollvncmanager_CODESIGN_FLAGS += -Ssrc/trollvncmanager.entitlements
 endif
 endif

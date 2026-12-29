@@ -137,4 +137,7 @@ TrollVNC_INSTALL_PATH = /Applications
 include $(THEOS_MAKE_PATH)/application.mk
 """
 pathlib.Path("app/TrollVNC/Makefile").write_text(makefile, encoding="utf-8")
+# The device manager must explicitly load the iOS 15 Swift Foundation provider.
+manager_makefile = pathlib.Path("Makefile").read_text(encoding="utf-8")
+assert "trollvncmanager_LDFLAGS += -lswiftFoundation" in manager_makefile, "manager Swift Foundation runtime link is missing"
 print("OK linux_patch.py applied cleanly")
