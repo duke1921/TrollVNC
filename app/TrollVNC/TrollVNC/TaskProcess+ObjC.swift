@@ -302,8 +302,8 @@ open class TaskProcess: NSObject {
         set {
             // Setting currentDirectoryURL to nil resets to the current directory
             if let url = newValue {
-                guard url.isFileURL else { fatalError("non-file URL argument") }
-                _currentDirectoryPath = url.path
+                guard url.isFileURL, let path = url.path else { fatalError("non-file URL argument") }
+                _currentDirectoryPath = path
             } else {
                 _currentDirectoryPath = FileManager.default.currentDirectoryPath
             }
