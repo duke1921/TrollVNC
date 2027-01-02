@@ -20,6 +20,9 @@ GIT_COMMIT_COUNT=$(git rev-list --count HEAD)
 # Collect executables
 cp -rp "$THEOS_STAGING_DIR/usr/bin/trollvncserver" "$THEOS_STAGING_DIR/Applications/TrollVNC.app/"
 cp -rp "$THEOS_STAGING_DIR/usr/bin/trollvncmanager" "$THEOS_STAGING_DIR/Applications/TrollVNC.app/"
+# iOS 15 stores these 11 Swift Foundation exports in libswiftFoundation.
+# Repair their per-symbol ordinals before the bundle is signed below.
+python3 devkit/ios15_swift_foundation_ordinals.py "$THEOS_STAGING_DIR/Applications/TrollVNC.app/trollvncmanager"
 
 # Collect bundle resources
 cp -rp "$THEOS_STAGING_DIR/Library/PreferenceBundles/TrollVNCPrefs.bundle" "$THEOS_STAGING_DIR/Applications/TrollVNC.app/"

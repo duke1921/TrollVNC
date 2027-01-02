@@ -140,4 +140,6 @@ pathlib.Path("app/TrollVNC/Makefile").write_text(makefile, encoding="utf-8")
 # The device manager must explicitly load the iOS 15 Swift Foundation provider.
 manager_makefile = pathlib.Path("Makefile").read_text(encoding="utf-8")
 assert "trollvncmanager_LDFLAGS += -lswiftFoundation" in manager_makefile, "manager Swift Foundation runtime link is missing"
+before_package = pathlib.Path("devkit/before-package.sh").read_text(encoding="utf-8")
+assert "devkit/ios15_swift_foundation_ordinals.py" in before_package, "iOS 15 Swift Foundation ordinal repair is missing"
 print("OK linux_patch.py applied cleanly")
