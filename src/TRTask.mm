@@ -43,7 +43,7 @@ static int TRAddStandardStream(posix_spawn_file_actions_t *actions, id stream, i
 {
     int sourceFD = -1;
     BOOL sourceIsNull = NO;
-    if (!stream || stream == [NSFileHandle nullDevice]) {
+    if (!stream) {
         if (*nullFD < 0) {
             *nullFD = open("/dev/null", O_RDWR);
             if (*nullFD < 0) {
@@ -150,6 +150,8 @@ static int TRAddStandardStream(posix_spawn_file_actions_t *actions, id stream, i
     BOOL attributesInitialized = NO;
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t attributes;
+    uid_t currentUID = getuid();
+    gid_t currentGID = getgid();
 
     if (!launchPath || !self.executableURL.isFileURL) {
         rc = ENOENT;
@@ -226,8 +228,6 @@ static int TRAddStandardStream(posix_spawn_file_actions_t *actions, id stream, i
     rc = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP);
     if (rc != 0) goto cleanup;
 
-    uid_t currentUID = getuid();
-    gid_t currentGID = getgid();
     if (self.userIdentifier != currentUID || self.groupIdentifier != currentGID) {
         rc = posix_spawnattr_set_persona_np(&attributes, 99, POSIX_SPAWN_PERSONA_FLAGS_OVERRIDE);
         if (rc != 0) goto cleanup;
