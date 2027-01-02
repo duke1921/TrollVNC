@@ -32,7 +32,7 @@
 
 #import "Logging.h"
 #import "TRWatchDog.h"
-#import "trollvncmanager-Swift.h"
+#import "TRTask.h"
 
 #define TAG "TRWatchDog"
 

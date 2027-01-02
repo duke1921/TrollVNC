@@ -100,7 +100,7 @@ TOOL_NAME += trollvncmanager
 
 trollvncmanager_FILES += src/trollvncmanager.mm
 trollvncmanager_FILES += src/TRWatchDog.mm
-trollvncmanager_FILES += src/TaskProcess+ObjC.swift
+trollvncmanager_FILES += src/TRTask.mm
 trollvncmanager_FILES += src/OhMyJetsam.mm
 
 trollvncmanager_CFLAGS += -fobjc-arc
@@ -110,10 +110,8 @@ trollvncmanager_FRAMEWORKS += Foundation
 ifeq ($(THEOS_DEVICE_SIMULATOR),1)
 trollvncmanager_CODESIGN_FLAGS += -f -s - --entitlements src/trollvncmanager.entitlements
 else
-# iOS 15 keeps Swift Foundation overlay symbols in libswiftFoundation rather
-# than exporting them through Foundation. The minimal manager must load that
-# provider explicitly instead of relying on other images to supply it.
-trollvncmanager_LDFLAGS += -lswiftFoundation
+# The manager uses the native Objective-C++ TRTask launcher. It deliberately
+# has no Swift runtime dependency on iOS 15.
 trollvncmanager_CODESIGN_FLAGS += -Ssrc/trollvncmanager.entitlements
 endif
 endif
